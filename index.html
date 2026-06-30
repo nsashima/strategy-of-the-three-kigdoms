@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>日本三國シミュレーション - 三雄の戦略 -</title>
+    <!-- Google Fonts: Noto Sans JP for clean Japanese typography -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@300;400;500;700;900&family=Cinzel:wght@500;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/src/style.css">
+  </head>
+  <body>
+    <!-- App Container -->
+    <div id="app">
+      <!-- 1. Faction Selection Setup Screen -->
+      <div id="setup-modal" class="modal-overlay">
+        <div class="modal-content title-screen">
+          <h1 class="game-title">日本三國シミュレーション</h1>
+          <p class="game-subtitle">〜 三雄の戦略 〜</p>
+          <p class="setup-instruction">天下統一を目指す勢力を選択してください</p>
+          
+          <div class="faction-cards">
+            <!-- Yamato Card -->
+            <div class="faction-card" data-faction="yamato">
+              <div class="faction-banner yamato-bg"></div>
+              <div class="faction-info">
+                <h3>大和 (Yamato)</h3>
+                <span class="faction-region-badge">西日本領</span>
+                <p class="faction-desc">愛知県以西の広大な西日本を支配する。商業が盛んで初期人口が多く、豊かな食糧資源を背景に安定した国力を持つ。</p>
+                <div class="faction-stats-preview">
+                  <div><span>初期人口:</span> <strong>高</strong></div>
+                  <div><span>初期兵力:</span> <strong>中</strong></div>
+                  <div><span>難易度:</span> <span class="difficulty easy">初級</span></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Buoh Card -->
+            <div class="faction-card" data-faction="buoh">
+              <div class="faction-banner buoh-bg"></div>
+              <div class="faction-info">
+                <h3>武凰 (Buoh)</h3>
+                <span class="faction-region-badge">東日本太平洋側</span>
+                <p class="faction-desc">関東から東海、南東北の太平洋側を支配する。屈強な武士団を抱え、初期兵力が最も高い軍事強国。</p>
+                <div class="faction-stats-preview">
+                  <div><span>初期人口:</span> <strong>中</strong></div>
+                  <div><span>初期兵力:</span> <strong>極高</strong></div>
+                  <div><span>難易度:</span> <span class="difficulty normal">中級</span></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Seii Card -->
+            <div class="faction-card" data-faction="seii">
+              <div class="faction-banner seii-bg"></div>
+              <div class="faction-info">
+                <h3>聖夷 (Seii)</h3>
+                <span class="faction-region-badge">北日本日本海側</span>
+                <p class="faction-desc">北陸から北東北の日本海沿岸を支配する。厳しい寒冷地を克服し、防衛力と食糧備蓄に優れた粘り強い勢力。</p>
+                <div class="faction-stats-preview">
+                  <div><span>初期人口:</span> <strong>低</strong></div>
+                  <div><span>初期兵力:</span> <strong>中</strong></div>
+                  <div><span>難易度:</span> <span class="difficulty hard">上級</span></div>
+                </div>
+              </div>
+            </div>
+          </div>
+          
+          <button id="start-game-btn" class="btn btn-primary btn-large disabled">勢力を選択してください</button>
+        </div>
+      </div>
+
+      <!-- 2. Main Game Screen -->
+      <div id="game-container" class="hidden">
+        <!-- Top Navigation / Status Header -->
+        <header class="game-header">
+          <div class="header-logo">
+            <h2 class="cinzel-font">THREE KINGDOMS OF JAPAN</h2>
+            <span class="logo-sub">日本三國シミュレーション</span>
+          </div>
+          <div class="header-turn">
+            <span class="turn-label">現在のターン</span>
+            <span id="turn-counter" class="turn-value">1</span>
+          </div>
+          <div class="header-controls">
+            <button id="end-turn-btn" class="btn btn-action">ターン終了</button>
+            <button id="restart-btn" class="btn btn-secondary">再起動</button>
+          </div>
+        </header>
+
+        <!-- Main Body Workspace -->
+        <main class="game-workspace">
+          <!-- Left Panel: Factions Overall Status -->
+          <section class="panel left-panel">
+            <h3 class="panel-title">勢力対抗情報</h3>
+            <div class="faction-summary-list">
+              <!-- Dynamically populated in JavaScript -->
+            </div>
+            
+            <div class="instruction-box">
+              <h4>🎮 基本操作</h4>
+              <ul>
+                <li>自領地（自軍色）を左クリックで選択</li>
+                <li>隣接する他領地・中立地（灰色）をクリックすると攻撃対象に設定</li>
+                <li>隣接する自領地をクリックすると輸送対象に設定</li>
+                <li>右パネルで兵力を設定し、[行動実行] をクリック</li>
+              </ul>
+            </div>
+          </section>
+
+          <!-- Center Panel: The Map Canvas -->
+          <section class="panel map-panel">
+            <div class="map-wrapper">
+              <canvas id="map-canvas"></canvas>
+              <!-- Legend & Layer controller -->
+              <div class="map-overlay-ui">
+                <div class="legend">
+                  <div class="legend-item"><span class="legend-dot yamato"></span>大和</div>
+                  <div class="legend-item"><span class="legend-dot buoh"></span>武凰</div>
+                  <div class="legend-item"><span class="legend-dot seii"></span>聖夷</div>
+                  <div class="legend-item"><span class="legend-dot neutral"></span>中立</div>
+                  <div class="legend-item"><span class="legend-dot locked"></span>将来拡張エリア (LOCK)</div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- Right Panel: Selected Node Control & Command -->
+          <section class="panel right-panel">
+            <h3 class="panel-title">拠点詳細情報</h3>
+            
+            <div id="base-detail-empty" class="detail-empty">
+              <p>地図上の拠点を選択してください</p>
+            </div>
+
+            <div id="base-detail-content" class="detail-content hidden">
+              <div class="base-header">
+                <h2 id="detail-base-name">江戸城</h2>
+                <span id="detail-base-faction" class="faction-badge">武凰 支配</span>
+              </div>
+
+              <div class="base-stats-grid">
+                <div class="stat-card">
+                  <span class="stat-label">人口</span>
+                  <span id="detail-base-pop" class="stat-value">30,000</span>
+                </div>
+                <div class="stat-card">
+                  <span class="stat-label">食糧</span>
+                  <span id="detail-base-food" class="stat-value">25,000</span>
+                </div>
+                <div class="stat-card">
+                  <span class="stat-label">駐屯兵力</span>
+                  <span id="detail-base-army" class="stat-value">5,000</span>
+                </div>
+              </div>
+
+              <div id="base-actions-panel" class="base-actions-container">
+                <h4 class="action-section-title">⚔️ 軍事作戦指令</h4>
+                
+                <div class="form-group">
+                  <label for="target-base-select">対象拠点 (隣接のみ)</label>
+                  <select id="target-base-select" class="form-control">
+                    <option value="">選択してください</option>
+                  </select>
+                </div>
+
+                <div class="form-group">
+                  <label>
+                    派遣兵力: 
+                    <span id="army-slider-val" class="highlight-val">1000</span>
+                  </label>
+                  <input type="range" id="army-transfer-range" min="1" max="4999" value="1000" class="range-slider">
+                  <div class="slider-presets">
+                    <button class="btn btn-mini" id="preset-25">25%</button>
+                    <button class="btn btn-mini" id="preset-50">50%</button>
+                    <button class="btn btn-mini" id="preset-75">75%</button>
+                    <button class="btn btn-mini" id="preset-max">残1兵</button>
+                  </div>
+                </div>
+
+                <button id="execute-action-btn" class="btn btn-primary btn-block">指令を実行する</button>
+              </div>
+            </div>
+          </section>
+        </main>
+
+        <!-- Bottom Panel: Scrollable Game Logs -->
+        <footer class="game-footer">
+          <div class="console-header">
+            <h3>戦況履歴ログ</h3>
+          </div>
+          <div id="log-console" class="console-body">
+            <!-- Dynamically populated in JavaScript -->
+          </div>
+        </footer>
+      </div>
+
+      <!-- Game Over Modal -->
+      <div id="game-over-modal" class="modal-overlay hidden">
+        <div class="modal-content game-over-box">
+          <h2 id="game-over-title">天下統一達成</h2>
+          <p id="game-over-desc">大和が日本を統一しました！</p>
+          <button id="game-over-restart-btn" class="btn btn-primary">もう一度プレイ</button>
+        </div>
+      </div>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
